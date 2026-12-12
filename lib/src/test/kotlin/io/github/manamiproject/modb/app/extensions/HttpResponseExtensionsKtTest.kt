@@ -41,6 +41,23 @@ internal class HttpResponseExtensionsKtTest {
         assertThat(result).hasMessage("HttpResponseExtensionsKtTest: Response code [500] is not 200.")
     }
 
+    @Test
+    fun `closes the response if the response code is not 200`() {
+        // given
+        val response = HttpResponse(
+            code = 403,
+            body = "response body",
+        )
+
+        // when
+        assertThrows<IllegalStateException> {
+            response.checkedBody(this::class)
+        }
+
+        //then
+        assertThat(response.isBodyInputStreamExhausted()).isTrue()
+    }
+
     @ParameterizedTest
     @ValueSource(strings = [
         "",

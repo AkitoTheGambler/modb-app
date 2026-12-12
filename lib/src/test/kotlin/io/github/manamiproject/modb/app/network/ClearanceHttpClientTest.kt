@@ -12,6 +12,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.assertThrows
 import java.io.IOException
+import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.URL
@@ -159,6 +160,48 @@ internal class ClearanceHttpClientTest {
                 assertThat(responses[0].isBodyInputStreamExhausted()).isTrue()
                 assertThat(responses[1].isBodyInputStreamExhausted()).isTrue()
                 assertThat(result.isBodyInputStreamExhausted()).isFalse()
+            }
+        }
+
+        @Test
+        fun `closes the refusal if the challenge solver cannot be reached`() {
+            runBlocking {
+                // given
+                val responses = mutableListOf<HttpResponse>()
+                val unreachableSolver = CloudflareClearance(
+                    configRegistry = object: ConfigRegistry by TestConfigRegistry {
+                        override fun string(key: String): String? = when (key) {
+                            "modb.app.challenge.solverUrl" -> "http://solver.invalid:8191/v1"
+                            else -> null
+                        }
+                        override fun int(key: String): Int? = null
+                    },
+                    httpClient = object: HttpClient {
+                        override suspend fun get(url: URL, headers: Map<String, Collection<String>>): HttpResponse = shouldNotBeInvoked()
+                        override suspend fun post(url: URL, requestBody: RequestBody, headers: Map<String, Collection<String>>): HttpResponse {
+                            throw ConnectException("Failed to connect to localhost/127.0.0.1:8191")
+                        }
+                        override fun addRetryCases(vararg retryCases: RetryCase): HttpClient = this
+                    },
+                )
+                val client = ClearanceHttpClient(
+                    clearance = unreachableSolver,
+                    httpClient = object: HttpClient {
+                        override suspend fun get(url: URL, headers: Map<String, Collection<String>>): HttpResponse {
+                            return HttpResponse(403, "challenge").also { responses.add(it) }
+                        }
+                        override suspend fun post(url: URL, requestBody: RequestBody, headers: Map<String, Collection<String>>): HttpResponse = shouldNotBeInvoked()
+                        override fun addRetryCases(vararg retryCases: RetryCase): HttpClient = this
+                    },
+                )
+
+                // when
+                assertThrows<ConnectException> {
+                    runBlocking { client.get(URI("https://www.anime-planet.com/anime/all").toURL()) }
+                }
+
+                // then
+                assertThat(responses.single().isBodyInputStreamExhausted()).isTrue()
             }
         }
 

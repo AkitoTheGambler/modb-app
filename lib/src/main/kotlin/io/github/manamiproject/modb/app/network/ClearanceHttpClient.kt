@@ -66,7 +66,16 @@ class ClearanceHttpClient(
             if (!renewedOnThisRoute) {
                 renewedOnThisRoute = true
 
-                if (clearance.refresh(url, route)) {
+                // The refusal is only returned if every route has been tried. Should the solver fail,
+                // for example because it isn't running, the refusal has to be closed before the error travels.
+                val refreshed = try {
+                    clearance.refresh(url, route)
+                } catch (e: Throwable) {
+                    response.close()
+                    throw e
+                }
+
+                if (refreshed) {
                     response.close()
                     continue
                 }
