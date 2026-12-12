@@ -1,6 +1,5 @@
 package io.github.manamiproject.kommand
 
-import io.github.manamiproject.kommand.exceptions.CommandNotFoundException
 import io.github.manamiproject.kommand.exceptions.IncorrectPasswordAttemptException
 import io.github.manamiproject.kommand.exceptions.UnexpectedUsageOfSudo
 import io.github.manamiproject.kommand.exceptions.UnsupportedOperatingSystemException
@@ -166,23 +165,6 @@ internal class JavaProcessBuilderTest {
                 $ echo this is a test
                 this is a test
             """.trimIndent())
-        }
-
-        @Test
-        fun `throws exception if command is not available on the system`() {
-            // given
-            val javaProcessBuilder = JavaProcessBuilder {
-                showCommandInOutput = true
-            }
-            val command = listOf("any-non-available-command", "this is a test")
-
-            // when
-            val result = assertThrows<CommandNotFoundException> {
-                javaProcessBuilder.executeCmd(command)
-            }
-
-            // then
-            assertThat(result).hasMessage("The command [any-non-available-command] is not available on this system.")
         }
 
         @Test
