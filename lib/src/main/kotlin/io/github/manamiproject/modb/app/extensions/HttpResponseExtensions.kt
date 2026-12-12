@@ -13,7 +13,12 @@ import kotlin.reflect.KClass
  * @throws IllegalStateException if one of the checks fails. The response code must be 200 and the body must not be blank.
  */
 fun HttpResponse.checkedBody(thisRef: KClass<*>): String {
-    check(isOk()) { "${thisRef.simpleName}: Response code [${code}] is not 200." }
+    if (!isOk()) {
+        // The body isn't read in this case, so the response has to be closed here or its connection is never released.
+        close()
+        throw IllegalStateException("${thisRef.simpleName}: Response code [${code}] is not 200.")
+    }
+
     check(bodyAsString().neitherNullNorBlank()) { "${thisRef.simpleName}: Response body was blank." }
     return bodyAsString()
 }
