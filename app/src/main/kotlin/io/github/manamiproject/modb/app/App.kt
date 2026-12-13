@@ -53,6 +53,7 @@ fun main() {
 
 private fun crawlAndCreateDataset() = runCoroutine {
     logWeekStatus()
+    AppConfig.instance.markRunAsStarted()
 
     val disabled = DefaultConfigRegistry.instance.list<String>("modb.app.disabledCrawlers")?.toSet() ?: emptySet()
 
@@ -121,20 +122,35 @@ private fun crawlAndCreateDataset() = runCoroutine {
         DeleteOldDownloadDirectoriesPostProcessor.instance,
         ReleaseInfoFileCreatorPostProcessor.instance
     ).forEach { it.process() }
+
+    // Only reached if nothing above has thrown, so an interrupted or failed run is continued in its own week next time.
+    AppConfig.instance.markRunAsFinished()
+    log.info("Run finished. The next run starts in its own week.")
 }
 
 /**
  * Logs which week's download directory this run uses and whether a new week has started.
  *
- * Has to run before any crawler creates the directory of the current week. Uses the directory from [AppConfig], which
- * fixes the week once at startup, so a run going past midnight on Sunday still logs the directory actually in use.
- * The directory of a previous week is still there at that point, because [DeleteOldDownloadDirectoriesPostProcessor]
- * only removes it at the end of a run.
+ * Has to run before any crawler creates the directory of the current week and before the run marks itself as started.
+ * Uses the directory from [AppConfig], which fixes the week once at startup, so a run going past midnight on Sunday
+ * still logs the directory actually in use. The directory of a previous week is still there at that point, because
+ * [DeleteOldDownloadDirectoriesPostProcessor] only removes it at the end of a run.
  */
 @KoverIgnore
 private fun logWeekStatus() {
-    val weekDir = AppConfig.instance.currentWeekWorkingDir()
+    val appConfig = AppConfig.instance
+    val weekDir = appConfig.currentWeekWorkingDir()
     val currentWeek = weekDir.fileName.toString()
+
+    if (appConfig.isContinuingUnfinishedRun()) {
+        log.info("Continuing unfinished run of week [$currentWeek] → [$weekDir]. Files downloaded so far are kept.")
+        return
+    }
+
+    if (appConfig.unfinishedRunMarker().exists()) {
+        log.warn("Ignoring [${appConfig.unfinishedRunMarker()}], because it doesn't contain a valid week. Starting in week [$currentWeek].")
+        appConfig.markRunAsFinished()
+    }
 
     // Week numbers are zero-padded, so comparing the names as text sorts them by date.
     val previousWeek = AppConfig.instance.downloadsDirectory()
