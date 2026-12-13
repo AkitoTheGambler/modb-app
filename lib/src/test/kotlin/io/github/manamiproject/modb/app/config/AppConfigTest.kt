@@ -25,6 +25,9 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import kotlin.io.path.createDirectory
 import kotlin.io.path.createFile
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.Test
 
 internal class AppConfigTest {
@@ -124,6 +127,144 @@ internal class AppConfigTest {
                 // then
                 assertThat(result.fileName.toString()).startsWith("${now.year}-")
                 assertThat(result.fileName.toString()).endsWith(now.week.toString())
+            }
+        }
+    }
+
+    @Nested
+    inner class UnfinishedRunTests {
+
+        @Test
+        fun `uses the current week if there is no marker`() {
+            tempDirectory {
+                // given
+                val testConfigRegistry = object: ConfigRegistry by TestConfigRegistry {
+                    override fun string(key: String): String = tempDir.toAbsolutePath().toString()
+                }
+
+                val appConfig = AppConfig(
+                    configRegistry = testConfigRegistry,
+                )
+
+                val now = WeekOfYear.currentWeek()
+
+                // when
+                val result = appConfig.currentWeekWorkingDir()
+
+                // then
+                assertThat(result.fileName.toString()).startsWith("${now.year}-")
+                assertThat(appConfig.isContinuingUnfinishedRun()).isFalse()
+            }
+        }
+
+        @Test
+        fun `continues in the week of an unfinished run`() {
+            tempDirectory {
+                // given
+                val testConfigRegistry = object: ConfigRegistry by TestConfigRegistry {
+                    override fun string(key: String): String = tempDir.toAbsolutePath().toString()
+                }
+
+                tempDir.resolve(AppConfig.UNFINISHED_RUN_MARKER).writeText("2024-07")
+
+                val appConfig = AppConfig(
+                    configRegistry = testConfigRegistry,
+                )
+
+                // when
+                val result = appConfig.currentWeekWorkingDir()
+
+                // then
+                assertThat(result.fileName.toString()).isEqualTo("2024-07")
+                assertThat(appConfig.isContinuingUnfinishedRun()).isTrue()
+            }
+        }
+
+        @Test
+        fun `ignores a marker which doesn't contain a valid week`() {
+            tempDirectory {
+                // given
+                val testConfigRegistry = object: ConfigRegistry by TestConfigRegistry {
+                    override fun string(key: String): String = tempDir.toAbsolutePath().toString()
+                }
+
+                tempDir.resolve(AppConfig.UNFINISHED_RUN_MARKER).writeText("not a week")
+
+                val appConfig = AppConfig(
+                    configRegistry = testConfigRegistry,
+                )
+
+                val now = WeekOfYear.currentWeek()
+
+                // when
+                val result = appConfig.currentWeekWorkingDir()
+
+                // then
+                assertThat(result.fileName.toString()).startsWith("${now.year}-")
+                assertThat(appConfig.isContinuingUnfinishedRun()).isFalse()
+            }
+        }
+
+        @Test
+        fun `marking a run as started writes its week and keeps an existing marker`() {
+            tempDirectory {
+                // given
+                val testConfigRegistry = object: ConfigRegistry by TestConfigRegistry {
+                    override fun string(key: String): String = tempDir.toAbsolutePath().toString()
+                }
+
+                tempDir.resolve(AppConfig.UNFINISHED_RUN_MARKER).writeText("2024-07")
+
+                val appConfig = AppConfig(
+                    configRegistry = testConfigRegistry,
+                )
+
+                // when
+                appConfig.markRunAsStarted()
+
+                // then
+                assertThat(appConfig.unfinishedRunMarker().readText()).isEqualTo("2024-07")
+            }
+        }
+
+        @Test
+        fun `marking a run as started creates the marker with the current week`() {
+            tempDirectory {
+                // given
+                val testConfigRegistry = object: ConfigRegistry by TestConfigRegistry {
+                    override fun string(key: String): String = tempDir.toAbsolutePath().toString()
+                }
+
+                val appConfig = AppConfig(
+                    configRegistry = testConfigRegistry,
+                )
+
+                // when
+                appConfig.markRunAsStarted()
+
+                // then
+                assertThat(appConfig.unfinishedRunMarker().readText()).isEqualTo(appConfig.currentWeekWorkingDir().fileName.toString())
+            }
+        }
+
+        @Test
+        fun `marking a run as finished removes the marker`() {
+            tempDirectory {
+                // given
+                val testConfigRegistry = object: ConfigRegistry by TestConfigRegistry {
+                    override fun string(key: String): String = tempDir.toAbsolutePath().toString()
+                }
+
+                val appConfig = AppConfig(
+                    configRegistry = testConfigRegistry,
+                )
+                appConfig.markRunAsStarted()
+
+                // when
+                appConfig.markRunAsFinished()
+
+                // then
+                assertThat(appConfig.unfinishedRunMarker().exists()).isFalse()
             }
         }
     }

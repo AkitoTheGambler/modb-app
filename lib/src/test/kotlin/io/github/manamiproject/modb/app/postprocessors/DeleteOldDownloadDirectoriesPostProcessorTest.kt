@@ -78,6 +78,45 @@ internal class DeleteOldDownloadDirectoriesPostProcessorTest {
         }
 
         @Test
+        fun `keeps the directory of the current run even if a newer one exists`() {
+            tempDirectory {
+                // given
+                listOf("2019-43", "2019-44", "2019-45").forEach {
+                    val dir = tempDir.resolve("downloads").resolve(it).createDirectories()
+                    "test".writeToFile(dir.resolve("test.txt"))
+                }
+
+                val testAppConfig = object: Config by TestAppConfig {
+                    override fun downloadsDirectory(): Directory = tempDir.resolve("downloads")
+                    override fun currentWeekWorkingDir(): Directory = downloadsDirectory().resolve("2019-44")
+                }
+
+                val testConfigRegistry = object: ConfigRegistry by TestConfigRegistry {
+                    override fun int(key: String): Int = 1
+                }
+
+                val deleteOldDownloadDirectoriesPostProcessor = DeleteOldDownloadDirectoriesPostProcessor(
+                    appConfig = testAppConfig,
+                    configRegistry = testConfigRegistry,
+                )
+
+                // when
+                val result = deleteOldDownloadDirectoriesPostProcessor.process()
+
+                // then
+                val files = testAppConfig.downloadsDirectory()
+                    .listDirectoryEntries()
+                    .map { it.fileName() }
+
+                assertThat(files).containsExactlyInAnyOrder(
+                    "2019-44",
+                    "2019-45",
+                )
+                assertThat(result).isTrue()
+            }
+        }
+
+        @Test
         fun `ignore files and and directories not matching the expected file name format`() {
             tempDirectory {
                 // given
