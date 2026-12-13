@@ -48,7 +48,8 @@ class DeleteOldDownloadDirectoriesPostProcessor(
 
         // A run which has been continued in the week it started in can find the directory of a newer week next to its
         // own. The directory of this run is always kept, because it is the one the dataset has just been created from.
-        val directoriesToRemain = downloadDirectory.takeLast(keepDownloadDirectories) + appConfig.currentWeekWorkingDir()
+        // plusElement, because a Path is also an Iterable of its name elements, which `+` would add one by one.
+        val directoriesToRemain = downloadDirectory.takeLast(keepDownloadDirectories).plusElement(appConfig.currentWeekWorkingDir())
 
         downloadDirectory.filterNot { directoriesToRemain.contains(it) }.forEach {
             log.debug { "Deleting [${it.toAbsolutePath()}]" }
