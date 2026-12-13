@@ -6,6 +6,7 @@ import io.github.manamiproject.modb.anidb.AnidbConfig
 import io.github.manamiproject.modb.anisearch.AnisearchConfig
 import io.github.manamiproject.modb.anisearch.AnisearchRelationsConfig
 import io.github.manamiproject.modb.app.convfiles.DefaultRawFileConversionService
+import io.github.manamiproject.modb.app.config.AppConfig
 import io.github.manamiproject.modb.app.crawlers.anidb.AnidbCrawler
 import io.github.manamiproject.modb.core.config.DefaultConfigRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +36,9 @@ import kotlinx.coroutines.withContext
 import javax.swing.JOptionPane.*
 import javax.swing.JPasswordField
 import javax.swing.SwingUtilities
+import kotlin.io.path.exists
+import kotlin.io.path.isDirectory
+import kotlin.io.path.listDirectoryEntries
 import kotlin.system.exitProcess
 
 // Lazy, because the first logger sets up logback, which reads the configuration. That has to wait
@@ -48,6 +52,8 @@ fun main() {
 }
 
 private fun crawlAndCreateDataset() = runCoroutine {
+    logWeekStatus()
+
     val disabled = DefaultConfigRegistry.instance.list<String>("modb.app.disabledCrawlers")?.toSet() ?: emptySet()
 
     // Only the crawlers of these sites change the outgoing address by restarting the network device.
@@ -117,6 +123,34 @@ private fun crawlAndCreateDataset() = runCoroutine {
     ).forEach { it.process() }
 }
 
+/**
+ * Logs which week's download directory this run uses and whether a new week has started.
+ *
+ * Has to run before any crawler creates the directory of the current week. Uses the directory from [AppConfig], which
+ * fixes the week once at startup, so a run going past midnight on Sunday still logs the directory actually in use.
+ * The directory of a previous week is still there at that point, because [DeleteOldDownloadDirectoriesPostProcessor]
+ * only removes it at the end of a run.
+ */
+@KoverIgnore
+private fun logWeekStatus() {
+    val weekDir = AppConfig.instance.currentWeekWorkingDir()
+    val currentWeek = weekDir.fileName.toString()
+
+    // Week numbers are zero-padded, so comparing the names as text sorts them by date.
+    val previousWeek = AppConfig.instance.downloadsDirectory()
+        .listDirectoryEntries()
+        .filter { it.isDirectory() && WEEK_DIRECTORY_REGEX.matches(it.fileName.toString()) }
+        .map { it.fileName.toString() }
+        .filter { it < currentWeek }
+        .maxOrNull()
+
+    when {
+        weekDir.exists() -> log.info("Continuing week [$currentWeek] → [$weekDir]")
+        previousWeek != null -> log.info("New week started: [$previousWeek] → [$currentWeek] → [$weekDir]")
+        else -> log.info("Week [$currentWeek] → [$weekDir] (no previous download folder found)")
+    }
+}
+
 @KoverIgnore
 private fun isRoot(): Boolean = try {
     val process = ProcessBuilder("id", "-u").redirectErrorStream(true).start()
@@ -158,6 +192,7 @@ private fun isValidSudoPassword(password: String): Boolean = try {
 
 private const val MAX_SUDO_ATTEMPTS = 3
 private const val ANISEARCH_RELATIONS_CRAWLER = "anisearch.com-relations"
+private val WEEK_DIRECTORY_REGEX = "^\\d{4}-\\d{2}$".toRegex()
 
 @KoverIgnore
 private fun passwordPrompt(): String {
