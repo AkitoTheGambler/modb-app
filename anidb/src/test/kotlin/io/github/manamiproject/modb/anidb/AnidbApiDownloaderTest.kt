@@ -102,6 +102,64 @@ internal class AnidbApiDownloaderTest {
         }
 
         @Test
+        fun `switches to the next connection on a ban and goes on right away`() {
+            runTest {
+                // given
+                var invocations = 0
+                val testHttpClient = respondingWith {
+                    invocations++
+                    when (invocations) {
+                        1 -> """<error code="500">banned</error>"""
+                        else -> """<anime id="1"></anime>"""
+                    }
+                }
+
+                var connectionChanges = 0
+                val downloader = AnidbApiDownloader(
+                    metaDataProviderConfig = testAnidbConfig,
+                    configRegistry = testConfigRegistry,
+                    httpClient = testHttpClient,
+                    changeConnection = { connectionChanges++ },
+                )
+
+                // when
+                val result = downloader.download("1") { shouldNotBeInvoked() }
+
+                // then
+                assertThat(result).isEqualTo("""<anime id="1"></anime>""")
+                assertThat(invocations).isEqualTo(2)
+                assertThat(connectionChanges).isOne()
+            }
+        }
+
+        @Test
+        fun `gives up after banRetries bans in a row although it switched the connection each time`() {
+            // given
+            var invocations = 0
+            val testHttpClient = respondingWith {
+                invocations++
+                """<error code="500">banned</error>"""
+            }
+
+            var connectionChanges = 0
+            val downloader = AnidbApiDownloader(
+                metaDataProviderConfig = testAnidbConfig,
+                configRegistry = testConfigRegistry,
+                httpClient = testHttpClient,
+                changeConnection = { connectionChanges++ },
+            )
+
+            // when
+            exceptionExpected<AnidbBannedException> {
+                downloader.download("1") { shouldNotBeInvoked() }
+            }
+
+            // then
+            assertThat(invocations).isEqualTo(6)
+            assertThat(connectionChanges).isEqualTo(5)
+        }
+
+        @Test
         fun `other errors are not retried`() {
             // given
             var invocations = 0

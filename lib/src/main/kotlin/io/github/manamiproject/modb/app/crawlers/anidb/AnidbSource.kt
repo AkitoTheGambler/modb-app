@@ -7,7 +7,8 @@ import io.github.manamiproject.modb.anidb.AnidbConfig
 import io.github.manamiproject.modb.anidb.AnidbDownloader
 import io.github.manamiproject.modb.anidb.AnidbWebsiteConfig
 import io.github.manamiproject.modb.app.network.ClearanceHttpClients
-import io.github.manamiproject.modb.app.network.SuspendableHttpClient
+import io.github.manamiproject.modb.app.network.NetworkControllers
+import io.github.manamiproject.modb.app.network.ProxiedHttpClients
 import io.github.manamiproject.modb.core.config.ConfigRegistry
 import io.github.manamiproject.modb.core.config.DefaultConfigRegistry
 import io.github.manamiproject.modb.core.config.MetaDataProviderConfig
@@ -66,17 +67,33 @@ object AnidbSource {
      */
     fun httpClient(configRegistry: ConfigRegistry = DefaultConfigRegistry.instance): HttpClient = when {
         isWebsite() -> ClearanceHttpClients.forHost(config().hostname(), configRegistry)
-        else -> SuspendableHttpClient()
+        // Without a proxy pool this is the same direct client as before.
+        else -> ProxiedHttpClients.suspendable(configRegistry, config().hostname())
     }
 
     /**
      * @since 1.0.0
      * @param httpClient Client to download with.
+     * @param configRegistry Source of the proxy pool definition.
      * @return Downloader for the chosen source.
      */
-    fun downloader(httpClient: HttpClient): Downloader = when {
+    fun downloader(httpClient: HttpClient, configRegistry: ConfigRegistry = DefaultConfigRegistry.instance): Downloader = when {
         isWebsite() -> AnidbDownloader(metaDataProviderConfig = config(), httpClient = httpClient)
-        else -> AnidbApiDownloader(metaDataProviderConfig = config(), httpClient = httpClient)
+        else -> {
+            // The same controller as the one the proxied client leaves through, so a switch moves the next request.
+            val networkController = NetworkControllers.forHost(config().hostname(), configRegistry)
+            var changeConnection: (suspend () -> Unit)? = null
+
+            if (networkController.hasProxies()) {
+                changeConnection = { networkController.restartAsync().await() }
+            }
+
+            AnidbApiDownloader(
+                metaDataProviderConfig = config(),
+                httpClient = httpClient,
+                changeConnection = changeConnection,
+            )
+        }
     }
 
     private const val API = "api"
