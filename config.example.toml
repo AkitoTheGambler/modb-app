@@ -23,3 +23,5 @@ client = ""
 clientver = ""
 # Retries while AniDB answers "banned", before the AniDB crawler stops.
 banRetries = 5
+# API only: switch to the next proxy of modb.app.network.proxies on "banned" instead of waiting.
+switchConnectionOnBan = false

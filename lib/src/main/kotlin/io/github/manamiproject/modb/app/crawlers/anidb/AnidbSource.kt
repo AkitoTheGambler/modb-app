@@ -74,7 +74,8 @@ object AnidbSource {
     /**
      * @since 1.0.0
      * @param httpClient Client to download with.
-     * @param configRegistry Source of the proxy pool definition.
+     * @param configRegistry Source of the proxy pool definition and of `modb.anidb.switchConnectionOnBan`, which lets a
+     * ban switch to the next proxy instead of waiting. **Default:** `false`
      * @return Downloader for the chosen source.
      */
     fun downloader(httpClient: HttpClient, configRegistry: ConfigRegistry = DefaultConfigRegistry.instance): Downloader = when {
@@ -83,8 +84,9 @@ object AnidbSource {
             // The same controller as the one the proxied client leaves through, so a switch moves the next request.
             val networkController = NetworkControllers.forHost(config().hostname(), configRegistry)
             var changeConnection: (suspend () -> Unit)? = null
+            val switchConnectionOnBan = configRegistry.boolean("$CONFIG_NAMESPACE.$SWITCH_CONNECTION_ON_BAN") ?: false
 
-            if (networkController.hasProxies()) {
+            if (switchConnectionOnBan && networkController.hasProxies()) {
                 changeConnection = { networkController.restartAsync().await() }
             }
 
@@ -95,6 +97,11 @@ object AnidbSource {
             )
         }
     }
+
+    /**
+     * Name of the property which lets a ban of the API switch to the next proxy instead of waiting. Off by default.
+     */
+    private const val SWITCH_CONNECTION_ON_BAN = "switchConnectionOnBan"
 
     private const val API = "api"
     private const val WEBSITE = "website"
