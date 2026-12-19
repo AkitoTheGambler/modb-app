@@ -16,6 +16,7 @@ import io.github.manamiproject.modb.core.config.StringPropertyDelegate
 import io.github.manamiproject.modb.core.converter.AnimeConverter
 import io.github.manamiproject.modb.core.downloader.Downloader
 import io.github.manamiproject.modb.core.httpclient.HttpClient
+import io.github.manamiproject.modb.core.logging.LoggerDelegate
 
 /**
  * Decides where anidb entries are read from.
@@ -30,6 +31,8 @@ import io.github.manamiproject.modb.core.httpclient.HttpClient
  * @since 1.0.0
  */
 object AnidbSource {
+
+    private val log by LoggerDelegate()
 
     private val source: String by StringPropertyDelegate(
         configRegistry = DefaultConfigRegistry.instance,
@@ -88,6 +91,12 @@ object AnidbSource {
 
             if (switchConnectionOnBan && networkController.hasProxies()) {
                 changeConnection = { networkController.restartAsync().await() }
+            }
+
+            when {
+                changeConnection != null -> log.info { "AniDB API: switching the connection on a ban is on ($SWITCH_CONNECTION_ON_BAN)." }
+                switchConnectionOnBan -> log.info { "AniDB API: switching the connection on a ban is on ($SWITCH_CONNECTION_ON_BAN), but no proxies are configured, so a ban waits on the same connection." }
+                else -> log.info { "AniDB API: switching the connection on a ban is off ($SWITCH_CONNECTION_ON_BAN)." }
             }
 
             AnidbApiDownloader(
