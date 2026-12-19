@@ -25,8 +25,8 @@ import java.util.zip.GZIPInputStream
  * Downloads anime data from the AniDB HTTP API.
  *
  * Requires a client which has been registered with AniDB. The client name and version identify the
- * caller on every request and a ban applies to the client rather than to an IP address, so both are
- * configuration rather than constants.
+ * caller on every request, so both are configuration rather than constants. A ban applies to the IP
+ * address: requests through another address are served again right away.
  * @since 1.0.0
  * @property metaDataProviderConfig Configuration for downloading data.
  * @property configRegistry Source of the registered client name and version and of `modb.anidb.banRetries`, the number of retries while banned. **Default:** `5`
