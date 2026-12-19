@@ -31,11 +31,14 @@ import java.util.zip.GZIPInputStream
  * @property metaDataProviderConfig Configuration for downloading data.
  * @property configRegistry Source of the registered client name and version and of `modb.anidb.banRetries`, the number of retries while banned. **Default:** `5`
  * @property httpClient To actually download the anime data.
+ * @property changeConnection Moves the requests to the next connection. If set, a ban is answered by switching right
+ * away instead of waiting on the same connection. `null` if there is no other connection to move to.
  */
 public class AnidbApiDownloader(
     private val metaDataProviderConfig: MetaDataProviderConfig = AnidbConfig,
     configRegistry: ConfigRegistry = DefaultConfigRegistry.instance,
     private val httpClient: HttpClient = DefaultHttpClient(isTestContext = metaDataProviderConfig.isTestContext()),
+    private val changeConnection: (suspend () -> Unit)? = null,
 ) : Downloader {
 
     private val client: String by StringPropertyDelegate(
@@ -69,6 +72,14 @@ public class AnidbApiDownloader(
                 if (attempt > banRetries) {
                     log.error { "Still banned by the API after [$banRetries] retries. Giving up on [anidbId=$id]." }
                     throw e
+                }
+
+                // With another connection to move to, the next request goes out on it right away instead of waiting
+                // on the banned one. Only [banRetries] bans in a row, each on a fresh connection, make the crawler stop.
+                if (changeConnection != null) {
+                    log.warn { "Banned by the API. Switching to the next connection [$attempt/$banRetries] for [anidbId=$id]." }
+                    changeConnection.invoke()
+                    continue
                 }
 
                 // Same waiting time as the retries of the http client. The ban is answered with
