@@ -42,7 +42,7 @@ class DeleteOldDownloadDirectoriesPostProcessor(
             .toList()
 
         if (downloadDirectory.size == keepDownloadDirectories) {
-            log.info { "Skipping download directories removal, because there are only [${downloadDirectory.size}] directories." }
+            log.info { "Not deleting any download directories: [${downloadDirectory.size}] found, [$keepDownloadDirectories] to keep." }
             return true
         }
 
