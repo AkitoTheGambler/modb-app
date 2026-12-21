@@ -154,6 +154,9 @@ class AnidbCrawler(
             skipRestrictedEntries(idDownloadList)
             skipPendingEntries(idDownloadList)
 
+            // The id range selector counts before the pending and 18+ entries are taken out, so this is the real number.
+            log.info { "[${metaDataProviderConfig.hostname()}] [${idDownloadList.size}] IDs left to download after skipping pending and 18+ entries." }
+
             when {
                 idDownloadList.isEmpty() -> log.info { "No IDs left for [${metaDataProviderConfig.hostname()}] crawler to download." }
                 else -> startDownload(idDownloadList)
