@@ -19,7 +19,8 @@ import io.github.manamiproject.modb.core.logging.LoggerDelegate
  * Generates a sequence of anime IDs of type [Int] for a specific metadata provider.
  * 1. First the highest anime ID that the metadata provider has to offer is fetched.
  * 2. A sequence from 1 (inclusive) to the highest id (inclusive) is generated.
- * 3. Dead entries, anime which are not scheduled for the current week as well as already downloaded anime are removed
+ * 3. Dead entries, anime which are not scheduled for the current week as well as already downloaded anime are removed,
+ * plus the entries a specific crawler skips on top, see [IdRangeSelector.idDownloadList].
  * 4. Resulting list is shuffled and returned.
  * @since 1.0.0
  * @property metaDataProviderConfig Configuration for a specific metadata provider.
@@ -47,7 +48,11 @@ class IntegerBasedIdRangeSelector(
         default = DEFAULT_DEAD_ENTRIES_TO_RECHECK,
     )
 
-    override suspend fun idDownloadList(): List<Int> {
+    override suspend fun idDownloadList(): List<Int> = select(entriesToSkip = null)
+
+    override suspend fun idDownloadList(entriesToSkip: suspend () -> AdditionalSkip<Int>): List<Int> = select(entriesToSkip)
+
+    private suspend fun select(entriesToSkip: (suspend () -> AdditionalSkip<Int>)?): List<Int> {
         log.info { "Creating a list of IDs to download for [${metaDataProviderConfig.hostname()}]." }
 
         val highestId = highestIdDetector.detectHighestId()
@@ -92,9 +97,18 @@ class IntegerBasedIdRangeSelector(
         val excludedAlreadyDownloaded = beforeAlreadyDownloaded - possibleIds.size
         log.debug { "Having [${possibleIds.size}] for [${metaDataProviderConfig.hostname()}] after excluding already downloaded entries." }
 
+        // Only asked for if anything is left, because collecting these entries can be expensive.
+        var additionalSkip = ""
+        if (entriesToSkip != null && possibleIds.isNotEmpty()) {
+            val skip = entriesToSkip()
+            val beforeAdditionalSkip = possibleIds.size
+            possibleIds.removeAll(skip.ids)
+            additionalSkip = "[${beforeAdditionalSkip - possibleIds.size}] ${skip.description}, "
+        }
+
         log.info {
             "[${metaDataProviderConfig.hostname()}] highest ID is [$highestId]. " +
-            "Skipping [$excludedDeadEntries] dead entries, [$excludedNotScheduled] entries not scheduled for this week " +
+            "Skipping [$excludedDeadEntries] dead entries, $additionalSkip[$excludedNotScheduled] entries not scheduled for this week " +
             "and [$excludedAlreadyDownloaded] already downloaded. [${possibleIds.size}] of [$highestId] IDs left to download."
         }
 
