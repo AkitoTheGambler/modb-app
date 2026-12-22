@@ -50,11 +50,13 @@ class DefaultMergingService(
 
     private var runThrough = 1
     private val reCheck = mutableListOf<AnimeRaw>()
+    private var mergedByMergeLock = 0
 
     override suspend fun merge(unmergedAnime: List<AnimeRaw>): List<AnimeRaw> {
         runThrough = 1
         goldenRecordAccessor.clear()
         reCheck.clear()
+        mergedByMergeLock = 0
 
         val metaDataProvidersSortedByNumberOfAnime = sortMetaDataProvidersByNumberOfAnime(unmergedAnime)
         val iterateAnime: suspend (MetaDataProviderConfig) -> Unit = { metaDataProviderConfig ->
@@ -86,6 +88,8 @@ class DefaultMergingService(
 
             runThrough++
         }
+
+        log.info { "Merged [$mergedByMergeLock] entries using merge locks." }
 
         return goldenRecordAccessor.allEntries().map { CommaSplitSynonyms.dropPieces(it) }
     }
@@ -125,7 +129,7 @@ class DefaultMergingService(
     private suspend fun handleMergeLock(anime: AnimeRaw) {
         val mergeLock = mergeLockAccessor.getMergeLock(anime.sources.first())
 
-        log.info { "Found merge lock $mergeLock for ${anime.sources}" }
+        log.debug { "Found merge lock $mergeLock for ${anime.sources}" }
 
         val goldenRecord = goldenRecordAccessor.findGoldenRecordBySource(mergeLock)
 
@@ -133,6 +137,7 @@ class DefaultMergingService(
             reCheckOrCreateGoldenRecordEntry(anime)
         } else {
             goldenRecordAccessor.merge(goldenRecord.id, anime)
+            mergedByMergeLock++
         }
     }
 
