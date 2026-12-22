@@ -90,10 +90,16 @@ class LivechartCrawler(
         val newestYear = newestYearDetector.detectHighestId()
         val lastPage = lastPageMemorizer.retrieveLastPage()
         val entriesNotScheduledForCurrentWeek = downloadControlStateScheduler.findEntriesNotScheduledForCurrentWeek(metaDataProviderConfig)
-        var pages = createListOfPages(newestYear)
+        val allPages = createListOfPages(newestYear)
+
+        // New anime appear in the current and the upcoming seasons, so these pages are crawled on every run and never
+        // memorized. The memorized page only marks how far the older seasons got.
+        val recentPages = recentPages(newestYear).toSet()
+        var pages = allPages
 
         if (lastPage.neitherNullNorBlank()) {
-            pages = pages.dropWhile { it != lastPage }.drop(1)
+            val olderPagesLeft = allPages.dropWhile { it != lastPage }.drop(1).toSet()
+            pages = allPages.filter { it in recentPages || it in olderPagesLeft }
         }
 
         // Only seasons linked on the overview exist, any other one answers with 404. Filtered after resuming, so a
@@ -111,29 +117,14 @@ class LivechartCrawler(
 
         wait()
 
-        val handledInThisRun = hashSetOf<String>()
-
         pages.forEach { page ->
             val currentList = paginationIdRangeSelector.idDownloadList(page) - entriesNotScheduledForCurrentWeek - alreadyDownloadedIdsFinder.alreadyDownloadedIds(metaDataProviderConfig)
             wait()
             startDownload(currentList)
-            handledInThisRun.addAll(currentList)
-            lastPageMemorizer.memorizeLastPage(page)
-        }
 
-        // New anime appear in the current and the upcoming seasons, so these are looked at on every run, even once
-        // every page has been crawled this week. They aren't memorized, so they don't move where the crawl resumes.
-        val recheck = recheckPages(newestYear) - pages.toSet()
-
-        if (recheck.isNotEmpty()) {
-            log.info { "[${metaDataProviderConfig.hostname()}] Rechecking [${recheck.size}] pages for new anime: $recheck" }
-        }
-
-        recheck.forEach { page ->
-            val currentList = paginationIdRangeSelector.idDownloadList(page) - entriesNotScheduledForCurrentWeek - alreadyDownloadedIdsFinder.alreadyDownloadedIds(metaDataProviderConfig) - handledInThisRun
-            wait()
-            startDownload(currentList)
-            handledInThisRun.addAll(currentList)
+            if (page !in recentPages) {
+                lastPageMemorizer.memorizeLastPage(page)
+            }
         }
 
         log.info { "Finished downloading [${metaDataProviderConfig.hostname()}] entries using pagination." }
@@ -154,7 +145,7 @@ class LivechartCrawler(
     /**
      * Pages from the current season up to the last season of the newest year, followed by `tba`.
      */
-    private fun recheckPages(newestYear: Year): List<String> {
+    private fun recentPages(newestYear: Year): List<String> {
         val today = LocalDate.now(clock())
         val currentSeason = (today.monthValue - 1) / 3
 

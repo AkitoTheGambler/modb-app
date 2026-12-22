@@ -32,7 +32,7 @@ import kotlin.test.Test
 
 internal class LivechartCrawlerTest {
 
-    // Lies after every newest year of these tests, so only "tba" is rechecked.
+    // Lies after every newest year of these tests, so "tba" is the only page crawled on every run.
     private val farFuture = Clock.fixed(Instant.parse("3000-01-01T00:00:00Z"), UTC)
 
     @Nested
@@ -284,7 +284,7 @@ internal class LivechartCrawlerTest {
 
                 val testPaginationIdRangeSelector = object: PaginationIdRangeSelector<String> by TestPaginationIdRangeSelectorString {
                     override suspend fun idDownloadList(page: String): List<AnimeId> = when (page) {
-                        "tba" -> emptyList() // rechecked on every run, which has a test of its own
+                        "tba" -> emptyList() // crawled on every run, which has a test of its own
                         else -> listOf("paginated-entry-$page")
                     }
                 }
@@ -359,7 +359,7 @@ internal class LivechartCrawlerTest {
 
                 val testPaginationIdRangeSelector = object: PaginationIdRangeSelector<String> by TestPaginationIdRangeSelectorString {
                     override suspend fun idDownloadList(page: String): List<AnimeId> = when (page) {
-                        "tba" -> emptyList() // rechecked on every run, which has a test of its own
+                        "tba" -> emptyList() // crawled on every run, which has a test of its own
                         else -> listOf("paginated-entry-$page")
                     }
                 }
@@ -438,7 +438,7 @@ internal class LivechartCrawlerTest {
 
                 val testPaginationIdRangeSelector = object: PaginationIdRangeSelector<String> by TestPaginationIdRangeSelectorString {
                     override suspend fun idDownloadList(page: String): List<AnimeId> = when (page) {
-                        "tba" -> emptyList() // rechecked on every run, which has a test of its own
+                        "tba" -> emptyList() // crawled on every run, which has a test of its own
                         else -> listOf("paginated-entry-$page")
                     }
                 }
@@ -550,7 +550,7 @@ internal class LivechartCrawlerTest {
         }
 
         @Test
-        fun `rechecks the pages from the current season on and tba on every run without memorizing them`() {
+        fun `crawls the pages from the current season on and tba on every run without memorizing them`() {
             tempDirectory {
                 // given
                 val testMetaDataProviderConfig = object: MetaDataProviderConfig by LivechartConfig {
@@ -590,11 +590,13 @@ internal class LivechartCrawlerTest {
                     }
                 }
 
+                val downloadedEntries = mutableListOf<AnimeId>()
+
+                // A downloaded entry is a file in the working directory, so a later page doesn't download it again.
                 val testAlreadyDownloadedIdsFinder = object: AlreadyDownloadedIdsFinder by TestAlreadyDownloadedIdsFinder {
-                    override suspend fun alreadyDownloadedIds(metaDataProviderConfig: MetaDataProviderConfig): Set<AnimeId> = emptySet()
+                    override suspend fun alreadyDownloadedIds(metaDataProviderConfig: MetaDataProviderConfig): Set<AnimeId> = downloadedEntries.toSet()
                 }
 
-                val downloadedEntries = mutableListOf<AnimeId>()
                 val testDownloader = object: Downloader by TestDownloader {
                     override suspend fun download(id: AnimeId, onDeadEntry: suspend (AnimeId) -> Unit): String {
                         downloadedEntries.add(id)
@@ -619,7 +621,7 @@ internal class LivechartCrawlerTest {
                 crawler.start()
 
                 // then
-                assertThat(requested).containsExactly("fall-2026", "winter-2027", "spring-2027", "summer-2027", "fall-2027", "tba")
+                assertThat(requested).containsExactly("fall-2026", "fall-2027", "spring-2027", "summer-2027", "tba", "winter-2027")
                 assertThat(downloadedEntries).containsExactly("new-1", "new-2", "new-3")
                 assertThat(memorized).isEmpty()
             }
