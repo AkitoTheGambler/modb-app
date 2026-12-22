@@ -318,7 +318,6 @@ internal class SimklCrawlerTest {
                     "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1909%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
                     "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1910%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
                     "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1911%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
-                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1912%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
                 )
                 assertThat(tempDir).isEmptyDirectory()
             }
@@ -663,7 +662,6 @@ internal class SimklCrawlerTest {
                     1909,
                     1910,
                     1911,
-                    1912,
                 )
                 assertThat(tempDir).isEmptyDirectory()
             }
@@ -734,14 +732,13 @@ internal class SimklCrawlerTest {
                     1909,
                     1910,
                     1911,
-                    1912,
                 )
                 assertThat(tempDir).isEmptyDirectory()
             }
         }
 
         @Test
-        fun `rechecks the current year up to the last year with entries without requesting years of this run again`() {
+        fun `crawls and rechecks up to the last year with entries without requesting years of this run again`() {
             tempDirectory {
                 // given
                 val testMetaDataProviderConfig = object: MetaDataProviderConfig by SimklConfig {
@@ -808,15 +805,15 @@ internal class SimklCrawlerTest {
                 assertThat(requests).containsExactly(
                     "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1912%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
                     "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1912%2Fa-z&afilt_tv=&offset=20&async=true&double=0",
+                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1913%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
+                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1913%2Fa-z&afilt_tv=&offset=20&async=true&double=0",
+                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1914%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
                     "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1910%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
                     "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1910%2Fa-z&afilt_tv=&offset=20&async=true&double=0",
                     "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1911%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
                     "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1911%2Fa-z&afilt_tv=&offset=20&async=true&double=0",
-                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1913%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
-                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1913%2Fa-z&afilt_tv=&offset=20&async=true&double=0",
-                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1914%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
                 )
-                assertThat(memorizedPages).containsExactly(1912)
+                assertThat(memorizedPages).containsExactly(1912, 1913, 1914)
                 assertThat(tempDir).isEmptyDirectory()
             }
         }
