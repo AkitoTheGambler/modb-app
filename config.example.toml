@@ -5,14 +5,14 @@ downloadControlStateDirectory = ""
 disabledCrawlers = ["anidb.net"]
 
 [modb.app.challenge]
-solverUrl = "http://localhost:8191/v1"
+#solverUrl = "http://localhost:8191/v1"
 
 [modb.app.crawler]
 # Requested again per run: dead entries of AniList, Kitsu, MAL (highest IDs first), pending entries of AniDB (longest unchecked first).
 deadEntriesToRecheck = 0
 
 [modb.core.httpclient]
-# Retries after server errors, 429 and timeouts, for all sites.
+# Retries after server errors and timeouts, for all sites.
 maxRetries = 5
 
 [modb.anidb]
@@ -21,7 +21,7 @@ source = "api"
 # Client registered for the AniDB HTTP API.
 client = ""
 clientver = ""
-# Retries while AniDB answers "banned", before the AniDB crawler stops.
+# Retries while AniDB API answers "banned", before the AniDB crawler stops.
 banRetries = 5
-# API only: switch to the next proxy of modb.app.network.proxies on "banned" instead of waiting.
-switchConnectionOnBan = false
+# Switch to the next proxy of modb.app.network.proxies on API ban instead of waiting.
+switchConnectionOnApiBan = false

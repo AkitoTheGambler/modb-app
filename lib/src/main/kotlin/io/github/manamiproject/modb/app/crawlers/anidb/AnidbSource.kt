@@ -77,7 +77,7 @@ object AnidbSource {
     /**
      * @since 1.0.0
      * @param httpClient Client to download with.
-     * @param configRegistry Source of the proxy pool definition and of `modb.anidb.switchConnectionOnBan`, which lets a
+     * @param configRegistry Source of the proxy pool definition and of `modb.anidb.switchConnectionOnApiBan`, which lets a
      * ban switch to the next proxy instead of waiting. **Default:** `false`
      * @return Downloader for the chosen source.
      */
@@ -87,16 +87,16 @@ object AnidbSource {
             // The same controller as the one the proxied client leaves through, so a switch moves the next request.
             val networkController = NetworkControllers.forHost(config().hostname(), configRegistry)
             var changeConnection: (suspend () -> Unit)? = null
-            val switchConnectionOnBan = configRegistry.boolean("$CONFIG_NAMESPACE.$SWITCH_CONNECTION_ON_BAN") ?: false
+            val switchConnectionOnApiBan = configRegistry.boolean("$CONFIG_NAMESPACE.$SWITCH_CONNECTION_ON_API_BAN") ?: false
 
-            if (switchConnectionOnBan && networkController.hasProxies()) {
+            if (switchConnectionOnApiBan && networkController.hasProxies()) {
                 changeConnection = { networkController.restartAsync().await() }
             }
 
             when {
-                changeConnection != null -> log.info { "AniDB API: switching the connection on a ban is on ($SWITCH_CONNECTION_ON_BAN)." }
-                switchConnectionOnBan -> log.info { "AniDB API: switching the connection on a ban is on ($SWITCH_CONNECTION_ON_BAN), but no proxies are configured, so a ban waits on the same connection." }
-                else -> log.info { "AniDB API: switching the connection on a ban is off ($SWITCH_CONNECTION_ON_BAN)." }
+                changeConnection != null -> log.info { "AniDB API: switching the connection on a ban is on ($SWITCH_CONNECTION_ON_API_BAN)." }
+                switchConnectionOnApiBan -> log.info { "AniDB API: switching the connection on a ban is on ($SWITCH_CONNECTION_ON_API_BAN), but no proxies are configured, so a ban waits on the same connection." }
+                else -> log.info { "AniDB API: switching the connection on a ban is off ($SWITCH_CONNECTION_ON_API_BAN)." }
             }
 
             AnidbApiDownloader(
@@ -110,7 +110,7 @@ object AnidbSource {
     /**
      * Name of the property which lets a ban of the API switch to the next proxy instead of waiting. Off by default.
      */
-    private const val SWITCH_CONNECTION_ON_BAN = "switchConnectionOnBan"
+    private const val SWITCH_CONNECTION_ON_API_BAN = "switchConnectionOnApiBan"
 
     private const val API = "api"
     private const val WEBSITE = "website"
