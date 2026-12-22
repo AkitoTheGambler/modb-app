@@ -15,13 +15,13 @@ import io.github.manamiproject.modb.core.logging.LoggerDelegate
 import java.net.URI
 
 /**
- * Checks dataset, dcs files and merge locks for dead entries.
+ * Checks dataset, dcs files and merge locks for dead entries. Dead entries in the merge locks are only reported.
  * @since 1.0.0
  * @property datasetFileAccessor Access to dataset files.
  * @property deadEntriesAccessor Access to dead entries files.
  * @property downloadControlStateAccessor Access to DCS files.
  * @property mergeLockAccess Access to merge locks.
- * @throws IllegalStateException if dead entries are found.
+ * @throws IllegalStateException if dead entries are found in the dataset or the dcs files.
  */
 class DeadEntriesValidationPostProcessor(
     private val datasetFileAccessor: DatasetFileAccessor = DefaultDatasetFileAccessor.instance,
@@ -41,9 +41,15 @@ class DeadEntriesValidationPostProcessor(
         log.info { "Checking if a merge lock contains dead entries." }
         // Same exclusion as the other two checks. A merge lock holds the sources of the entry it
         // locks, which includes providers this check has no dead entries list for.
-        checkForDeadEntries(mergeLockAccess.allSourcesInAllMergeLockEntries()
+        // Only reported, because a merge lock file taken from another dataset names entries which this one doesn't
+        // know. The merge.lock file itself is left as it is.
+        val deadEntriesInMergeLocks = findDeadEntries(mergeLockAccess.allSourcesInAllMergeLockEntries()
             .filterNot { source -> ignoreMetaDataConfiguration.any { it.hostname() == source.host } }
         )
+
+        if (deadEntriesInMergeLocks.isNotEmpty()) {
+            log.warn { "Merge locks contain [${deadEntriesInMergeLocks.size}] dead entries." }
+        }
 
         log.info { "Checking if dataset contains dead entries." }
         checkForDeadEntries(datasetFileAccessor.fetchEntries()
@@ -55,11 +61,11 @@ class DeadEntriesValidationPostProcessor(
     }
 
     private suspend fun checkForDeadEntries(list: Collection<URI>) {
-        val allDeadEntries = deadEntriesAccessor.determineDeadEntries(list)
-        val deadEntriesInList = list.intersect(allDeadEntries)
-
+        val deadEntriesInList = findDeadEntries(list)
         check(deadEntriesInList.isEmpty()) { "Dead entries found: [${deadEntriesInList.joinToString(", ")}]" }
     }
+
+    private suspend fun findDeadEntries(list: Collection<URI>): Set<URI> = list.intersect(deadEntriesAccessor.determineDeadEntries(list))
 
     companion object {
         private val log by LoggerDelegate()
