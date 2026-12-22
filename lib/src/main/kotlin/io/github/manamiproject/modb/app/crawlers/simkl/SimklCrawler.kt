@@ -85,35 +85,23 @@ class SimklCrawler(
                 else -> it
             }
         }
-        val maxYear = LocalDate.now(appConfig.clock()).year + 2
+        val currentYear = LocalDate.now(appConfig.clock()).year
 
         val alreadyDownloaded = alreadyDownloadedIdsFinder.alreadyDownloadedIds(metaDataProviderConfig).size
         log.info {
             "[${metaDataProviderConfig.hostname()}] Skipping [$alreadyDownloaded] already downloaded " +
-            "and [${entriesNotScheduledForCurrentWeek.size}] not scheduled for this week. Continuing from year [$startYear] up to [$maxYear]."
+            "and [${entriesNotScheduledForCurrentWeek.size}] not scheduled for this week. Continuing from year [$startYear] up to the last year with entries."
         }
 
-        val yearsWithoutEntries = hashSetOf<Int>()
+        // Whether each year crawled in this run had entries.
+        val crawledInThisRun = hashMapOf<Int, Boolean>()
 
-        for (currentYear in startYear..maxYear) {
-            if (!downloadYear(currentYear)) {
-                yearsWithoutEntries.add(currentYear)
-            }
-            lastPageMemorizer.memorizeLastPage(currentYear)
-        }
-
-        // New anime appear in the current and the upcoming years, so these are looked at on every run, even once
-        // every year has been crawled this week: from the current year up to the last year which has entries. They
-        // aren't memorized, so they don't move where the crawl resumes. Years crawled in this run aren't requested again.
-        val currentYear = LocalDate.now(appConfig.clock()).year
-        val rechecked = mutableListOf<Int>()
-        var year = currentYear
-
+        // Up to the first year after the current one without entries. Earlier years go on past empty ones.
+        var year = startYear
         while (true) {
-            val hasEntries = when (year) {
-                in startYear..maxYear -> year !in yearsWithoutEntries
-                else -> downloadYear(year).also { rechecked.add(year) }
-            }
+            val hasEntries = downloadYear(year)
+            crawledInThisRun[year] = hasEntries
+            lastPageMemorizer.memorizeLastPage(year)
 
             if (year > currentYear && !hasEntries) {
                 break
@@ -122,8 +110,20 @@ class SimklCrawler(
             year++
         }
 
-        if (rechecked.isNotEmpty()) {
-            log.info { "[${metaDataProviderConfig.hostname()}] Rechecked [${rechecked.size}] years for new anime: $rechecked" }
+        // New anime appear in the current and the upcoming years, so these are looked at on every run, even once
+        // every year has been crawled this week: from the current year up to the last year which has entries. They
+        // aren't memorized, so they don't move where the crawl resumes. Years crawled in this run aren't requested again.
+        log.info { "[${metaDataProviderConfig.hostname()}] Rechecking from year [$currentYear] up to the last year with entries for new anime." }
+        year = currentYear
+
+        while (true) {
+            val hasEntries = crawledInThisRun[year] ?: downloadYear(year)
+
+            if (year > currentYear && !hasEntries) {
+                break
+            }
+
+            year++
         }
 
         log.info { "Finished downloading [${metaDataProviderConfig.hostname()}] entries using pagination." }
