@@ -79,13 +79,16 @@ class SimklCrawler(
     private suspend fun downloadEntriesUsingPagination() {
         log.info { "Downloading [${metaDataProviderConfig.hostname()}] entries using pagination." }
 
+        val currentYear = LocalDate.now(appConfig.clock()).year
+
+        // Only years before the current one are memorized, so every run goes on with the current year at the latest:
+        // new anime appear in the current and the upcoming years.
         val startYear = lastPageMemorizer.retrieveLastPage().let {
             when {
                 it == 1 -> YEAR_OF_THE_FIRST_ANIME
-                else -> it
+                else -> minOf(it + 1, currentYear)
             }
         }
-        val currentYear = LocalDate.now(appConfig.clock()).year
 
         val alreadyDownloaded = alreadyDownloadedIdsFinder.alreadyDownloadedIds(metaDataProviderConfig).size
         log.info {
@@ -93,31 +96,14 @@ class SimklCrawler(
             "and [${entriesNotScheduledForCurrentWeek.size}] not scheduled for this week. Continuing from year [$startYear] up to the last year with entries."
         }
 
-        // Whether each year crawled in this run had entries.
-        val crawledInThisRun = hashMapOf<Int, Boolean>()
-
         // Up to the first year after the current one without entries. Earlier years go on past empty ones.
         var year = startYear
         while (true) {
             val hasEntries = downloadYear(year)
-            crawledInThisRun[year] = hasEntries
-            lastPageMemorizer.memorizeLastPage(year)
 
-            if (year > currentYear && !hasEntries) {
-                break
+            if (year < currentYear) {
+                lastPageMemorizer.memorizeLastPage(year)
             }
-
-            year++
-        }
-
-        // New anime appear in the current and the upcoming years, so these are looked at on every run, even once
-        // every year has been crawled this week: from the current year up to the last year which has entries. They
-        // aren't memorized, so they don't move where the crawl resumes. Years crawled in this run aren't requested again.
-        log.info { "[${metaDataProviderConfig.hostname()}] Rechecking from year [$currentYear] up to the last year with entries for new anime." }
-        year = currentYear
-
-        while (true) {
-            val hasEntries = crawledInThisRun[year] ?: downloadYear(year)
 
             if (year > currentYear && !hasEntries) {
                 break
