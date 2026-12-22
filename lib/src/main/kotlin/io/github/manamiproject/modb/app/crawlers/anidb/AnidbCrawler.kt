@@ -12,6 +12,7 @@ import io.github.manamiproject.modb.app.config.AppConfig
 import io.github.manamiproject.modb.app.config.Config
 import io.github.manamiproject.modb.app.crawlers.Crawler
 import io.github.manamiproject.modb.app.crawlers.IdRangeSelector
+import io.github.manamiproject.modb.app.crawlers.AdditionalSkip
 import io.github.manamiproject.modb.app.crawlers.IntegerBasedIdRangeSelector
 import io.github.manamiproject.modb.app.dataset.DeadEntriesAccessor
 import io.github.manamiproject.modb.app.dataset.DefaultDeadEntriesAccessor
@@ -147,12 +148,11 @@ class AnidbCrawler(
     override suspend fun start() {
         log.info { "Starting crawler for [${metaDataProviderConfig.hostname()}]." }
 
-        val idDownloadList = idRangeSelector.idDownloadList().toMutableList()
+        // The pending entries are skipped by the selector, so its summary accounts for them.
+        val idDownloadList = idRangeSelector.idDownloadList { pendingEntriesToSkip() }.toMutableList()
 
         if (idDownloadList.isNotEmpty()) {
-            movePendingFilesToPendingEntries()
             skipRestrictedEntries(idDownloadList)
-            skipPendingEntries(idDownloadList)
 
             when {
                 idDownloadList.isEmpty() -> log.info { "No IDs left for [${metaDataProviderConfig.hostname()}] crawler to download." }
@@ -188,20 +188,23 @@ class AnidbCrawler(
 
     private fun isWebsite(): Boolean = metaDataProviderConfig.fileSuffix() == AnidbWebsiteConfig.fileSuffix()
 
-    private suspend fun skipPendingEntries(idDownloadList: MutableList<Int>) {
-        val pending = pendingEntries.all()
+    private suspend fun pendingEntriesToSkip(): AdditionalSkip<Int> {
+        movePendingFilesToPendingEntries()
 
-        if (pending.isEmpty()) {
-            return
+        if (pendingEntries.all().isEmpty()) {
+            return AdditionalSkip(PENDING_ENTRIES, emptySet())
         }
 
         pendingEntries.removeAllNotIn(titleDumpIds())
 
         val stillPending = pendingEntries.all()
         val recheck = pendingEntries.selectForRecheck(deadEntriesToRecheck)
-        idDownloadList.removeAll(stillPending - recheck)
+        val description = when {
+            recheck.isEmpty() -> PENDING_ENTRIES
+            else -> "$PENDING_ENTRIES (rechecking [${recheck.size}])"
+        }
 
-        log.info { "Skipping [${stillPending.size - recheck.size}] pending entries of [${metaDataProviderConfig.hostname()}], rechecking [${recheck.size}]." }
+        return AdditionalSkip(description, stillPending - recheck)
     }
 
     private suspend fun titleDumpIds(): Set<Int> = idsInTitleDump ?: titleDump().also { idsInTitleDump = it }
@@ -294,6 +297,7 @@ class AnidbCrawler(
         private val log by LoggerDelegate()
 
         private const val DEFAULT_MAX_CONNECTION_CHANGES = 5
+        private const val PENDING_ENTRIES = "pending entries"
         private const val DEFAULT_ROUTE_FAILURE_WAIT_IN_SECONDS = 5
         private const val DEFAULT_MIN_WAIT_IN_MILLISECONDS = 2000
         private const val DEFAULT_MAX_WAIT_IN_MILLISECONDS = 3000
