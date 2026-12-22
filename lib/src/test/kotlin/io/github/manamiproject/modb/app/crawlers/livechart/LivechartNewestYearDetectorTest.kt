@@ -80,6 +80,42 @@ internal class LivechartNewestYearDetectorTest {
         }
 
         @Test
+        fun `reads the linked seasons from the same request as the newest year`() {
+            runTest {
+                // given
+                val testMetaDataProviderConfig = object: MetaDataProviderConfig by LivechartNewestYearDetectorConfig {
+                    override fun buildDataDownloadLink(id: String): URI = URI("http://localhost:8080/highest-id")
+                }
+
+                var requests = 0
+                val testHttpClient = object: HttpClient by TestHttpClient {
+                    override suspend fun get(url: URL, headers: Map<String, Collection<String>>): HttpResponse {
+                        requests++
+                        return HttpResponse(
+                            code = 200,
+                            body = loadTestResource<ByteArray>("crawler/livechart/LivechartNewestYearDetectorTest/charts-2026-10.html"),
+                        )
+                    }
+                }
+
+                val livechartHighestIdDetector = LivechartNewestYearDetector(
+                    metaDataProviderConfig = testMetaDataProviderConfig,
+                    httpClient = testHttpClient,
+                )
+
+                // when
+                livechartHighestIdDetector.detectHighestId()
+                val result = livechartHighestIdDetector.linkedSeasons()
+
+                // then
+                assertThat(requests).isOne()
+                assertThat(result).hasSize(286)
+                assertThat(result).contains("winter-1907", "winter-1962", "fall-1962", "fall-2027")
+                assertThat(result).doesNotContain("spring-1962", "winter-1910", "summer-1950")
+            }
+        }
+
+        @Test
         fun `throws exception, because the element couldn't be found`() {
             runTest {
                 // given
