@@ -741,6 +741,87 @@ internal class SimklCrawlerTest {
         }
 
         @Test
+        fun `rechecks the current year up to the last year with entries without requesting years of this run again`() {
+            tempDirectory {
+                // given
+                val testMetaDataProviderConfig = object: MetaDataProviderConfig by SimklConfig {
+                    override fun isTestContext(): Boolean = true
+                }
+
+                val testAppConfig = object: Config by TestAppConfig {
+                    override fun workingDir(metaDataProviderConfig: MetaDataProviderConfig): Directory = tempDir
+                    override fun clock(): Clock = Clock.fixed(Instant.parse("1910-11-17T17:55:43.035Z"), ZoneId.systemDefault())
+                }
+
+                val testDownloadControlStateScheduler = object: DownloadControlStateScheduler by TestDownloadControlStateScheduler {
+                    override suspend fun findEntriesScheduledForCurrentWeek(metaDataProviderConfig: MetaDataProviderConfig): Set<AnimeId> = emptySet()
+                    override suspend fun findEntriesNotScheduledForCurrentWeek(metaDataProviderConfig: MetaDataProviderConfig): Set<AnimeId> = emptySet()
+                }
+
+                val testPaginationConfig = object: MetaDataProviderConfig by SimklPaginationIdRangeSelectorConfig {
+                    override fun isTestContext(): Boolean = true
+                }
+
+                val memorizedPages = mutableListOf<Int>()
+                val testLastPageMemorizer = object: LastPageMemorizer<Int> by TestLastPageMemorizerInt {
+                    override suspend fun retrieveLastPage(): Int = 1912
+                    override suspend fun memorizeLastPage(page: Int) {
+                        memorizedPages.add(page)
+                    }
+                }
+
+                val testAlreadyDownloadedIdsFinder = object: AlreadyDownloadedIdsFinder by TestAlreadyDownloadedIdsFinder {
+                    override suspend fun alreadyDownloadedIds(metaDataProviderConfig: MetaDataProviderConfig): Set<AnimeId> = emptySet()
+                }
+
+                val requests = mutableListOf<String>()
+                val testHttpClient = object: HttpClient by TestHttpClient {
+                    override suspend fun post(url: URL, requestBody: RequestBody, headers: Map<String, Collection<String>>): HttpResponse {
+                        requests.add(requestBody.body)
+                        val yearsWithEntries = listOf("1910", "1911", "1912", "1913")
+                        val firstPageOfYearWithEntries = yearsWithEntries.any { requestBody.body.contains("%2F$it%2F") } && requestBody.body.contains("&offset=0&")
+                        return HttpResponse(
+                            code = 200,
+                            body = if (firstPageOfYearWithEntries) "<div></div>" else "<div style=\"height: 500px\"></div>",
+                        )
+                    }
+                }
+
+                val simklCrawler = SimklCrawler(
+                    appConfig = testAppConfig,
+                    metaDataProviderConfig = testMetaDataProviderConfig,
+                    paginationConfig = testPaginationConfig,
+                    downloadControlStateScheduler = testDownloadControlStateScheduler,
+                    deadEntriesAccessor = TestDeadEntriesAccessor,
+                    lastPageMemorizer = testLastPageMemorizer,
+                    alreadyDownloadedIdsFinder = testAlreadyDownloadedIdsFinder,
+                    httpClient = testHttpClient,
+                    downloader = TestDownloader,
+                )
+
+                // when
+                assertThatNoException().isThrownBy {
+                    runTest { simklCrawler.start() }
+                }
+
+                // then
+                assertThat(requests).containsExactly(
+                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1912%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
+                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1912%2Fa-z&afilt_tv=&offset=20&async=true&double=0",
+                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1910%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
+                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1910%2Fa-z&afilt_tv=&offset=20&async=true&double=0",
+                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1911%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
+                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1911%2Fa-z&afilt_tv=&offset=20&async=true&double=0",
+                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1913%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
+                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1913%2Fa-z&afilt_tv=&offset=20&async=true&double=0",
+                    "action=genres&cat=shows&filt_tv=%2Fanime%2Fall%2F1914%2Fa-z&afilt_tv=&offset=0&async=true&double=0",
+                )
+                assertThat(memorizedPages).containsExactly(1912)
+                assertThat(tempDir).isEmptyDirectory()
+            }
+        }
+
+        @Test
         fun `removes DCS file if dead entry has been has been triggered`() {
             tempDirectory {
                 // given

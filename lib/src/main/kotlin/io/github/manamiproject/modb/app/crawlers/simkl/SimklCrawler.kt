@@ -93,19 +93,56 @@ class SimklCrawler(
             "and [${entriesNotScheduledForCurrentWeek.size}] not scheduled for this week. Continuing from year [$startYear] up to [$maxYear]."
         }
 
+        val yearsWithoutEntries = hashSetOf<Int>()
+
         for (currentYear in startYear..maxYear) {
-            for (currentOffset in 0..Int.MAX_VALUE step 20) {
-                log.debug { "Checking year [$currentYear] with offset [$currentOffset] for [${metaDataProviderConfig.hostname()}]." }
-                val (currentDownloadList, skipToNextYear) = extractIds(year = currentYear, offset = currentOffset)
-                if (skipToNextYear) {
-                    break
-                }
-                startDownload(currentDownloadList)
+            if (!downloadYear(currentYear)) {
+                yearsWithoutEntries.add(currentYear)
             }
             lastPageMemorizer.memorizeLastPage(currentYear)
         }
 
+        // New anime appear in the current and the upcoming years, so these are looked at on every run, even once
+        // every year has been crawled this week: from the current year up to the last year which has entries. They
+        // aren't memorized, so they don't move where the crawl resumes. Years crawled in this run aren't requested again.
+        val currentYear = LocalDate.now(appConfig.clock()).year
+        val rechecked = mutableListOf<Int>()
+        var year = currentYear
+
+        while (true) {
+            val hasEntries = when (year) {
+                in startYear..maxYear -> year !in yearsWithoutEntries
+                else -> downloadYear(year).also { rechecked.add(year) }
+            }
+
+            if (year > currentYear && !hasEntries) {
+                break
+            }
+
+            year++
+        }
+
+        if (rechecked.isNotEmpty()) {
+            log.info { "[${metaDataProviderConfig.hostname()}] Rechecked [${rechecked.size}] years for new anime: $rechecked" }
+        }
+
         log.info { "Finished downloading [${metaDataProviderConfig.hostname()}] entries using pagination." }
+    }
+
+    /**
+     * Downloads all entries of [year], page by page.
+     * @return `true` if the first page of [year] had any content.
+     */
+    private suspend fun downloadYear(year: Int): Boolean {
+        for (currentOffset in 0..Int.MAX_VALUE step 20) {
+            log.debug { "Checking year [$year] with offset [$currentOffset] for [${metaDataProviderConfig.hostname()}]." }
+            val (currentDownloadList, skipToNextYear) = extractIds(year = year, offset = currentOffset)
+            if (skipToNextYear) {
+                return currentOffset > 0
+            }
+            startDownload(currentDownloadList)
+        }
+        return true
     }
 
     private suspend fun extractIds(year: Int, offset: Int): Pair<List<AnimeId>, Boolean> = withContext(LIMITED_NETWORK) {
