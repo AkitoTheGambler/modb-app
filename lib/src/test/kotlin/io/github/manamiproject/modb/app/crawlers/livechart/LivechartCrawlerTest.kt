@@ -15,12 +15,16 @@ import io.github.manamiproject.modb.core.extensions.Directory
 import io.github.manamiproject.modb.core.extensions.EMPTY
 import io.github.manamiproject.modb.core.extensions.fileName
 import io.github.manamiproject.modb.core.extensions.listRegularFiles
+import io.github.manamiproject.modb.core.httpclient.HttpClient
+import io.github.manamiproject.modb.core.httpclient.HttpResponse
 import io.github.manamiproject.modb.livechart.LivechartConfig
+import io.github.manamiproject.modb.test.loadTestResource
 import io.github.manamiproject.modb.test.tempDirectory
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatNoException
 import org.junit.jupiter.api.Nested
+import java.net.URL
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset.UTC
@@ -618,6 +622,74 @@ internal class LivechartCrawlerTest {
                 assertThat(requested).containsExactly("fall-2026", "winter-2027", "spring-2027", "summer-2027", "fall-2027", "tba")
                 assertThat(downloadedEntries).containsExactly("new-1", "new-2", "new-3")
                 assertThat(memorized).isEmpty()
+            }
+        }
+
+        @Test
+        fun `requests only the seasons linked on the overview and resumes after a memorized page which isn't linked`() {
+            tempDirectory {
+                // given
+                val testMetaDataProviderConfig = object: MetaDataProviderConfig by LivechartConfig {
+                    override fun isTestContext(): Boolean = true
+                }
+
+                val testAppConfig = object: Config by TestAppConfig {
+                    override fun workingDir(metaDataProviderConfig: MetaDataProviderConfig): Directory = tempDir
+                }
+
+                val testDownloadControlStateScheduler = object: DownloadControlStateScheduler by TestDownloadControlStateScheduler {
+                    override suspend fun findEntriesScheduledForCurrentWeek(metaDataProviderConfig: MetaDataProviderConfig): Set<AnimeId> = emptySet()
+                    override suspend fun findEntriesNotScheduledForCurrentWeek(metaDataProviderConfig: MetaDataProviderConfig): Set<AnimeId> = emptySet()
+                }
+
+                val testLastPageMemorizer = object: LastPageMemorizer<String> by TestLastPageMemorizerString {
+                    override suspend fun retrieveLastPage(): String = "spring-1962"
+                    override suspend fun memorizeLastPage(page: String) {}
+                }
+
+                val newestYearDetector = LivechartNewestYearDetector(
+                    metaDataProviderConfig = object: MetaDataProviderConfig by LivechartNewestYearDetectorConfig {
+                        override fun isTestContext(): Boolean = true
+                    },
+                    httpClient = object: HttpClient by TestHttpClient {
+                        override suspend fun get(url: URL, headers: Map<String, Collection<String>>): HttpResponse = HttpResponse(
+                            code = 200,
+                            body = loadTestResource<ByteArray>("crawler/livechart/LivechartNewestYearDetectorTest/charts-2026-10.html"),
+                        )
+                    },
+                )
+
+                val requested = mutableListOf<String>()
+                val testPaginationIdRangeSelector = object: PaginationIdRangeSelector<String> by TestPaginationIdRangeSelectorString {
+                    override suspend fun idDownloadList(page: String): List<AnimeId> {
+                        requested.add(page)
+                        return emptyList()
+                    }
+                }
+
+                val testAlreadyDownloadedIdsFinder = object: AlreadyDownloadedIdsFinder by TestAlreadyDownloadedIdsFinder {
+                    override suspend fun alreadyDownloadedIds(metaDataProviderConfig: MetaDataProviderConfig): Set<AnimeId> = emptySet()
+                }
+
+                val crawler = LivechartCrawler(
+                    appConfig = testAppConfig,
+                    metaDataProviderConfig = testMetaDataProviderConfig,
+                    downloadControlStateScheduler = testDownloadControlStateScheduler,
+                    deadEntriesAccessor = TestDeadEntriesAccessor,
+                    lastPageMemorizer = testLastPageMemorizer,
+                    newestYearDetector = newestYearDetector,
+                    clock = { farFuture },
+                    paginationIdRangeSelector = testPaginationIdRangeSelector,
+                    alreadyDownloadedIdsFinder = testAlreadyDownloadedIdsFinder,
+                    downloader = TestDownloader,
+                )
+
+                // when
+                crawler.start()
+
+                // then
+                assertThat(requested).contains("spring-1963", "summer-1963", "tba", "winter-1907", "winter-1962")
+                assertThat(requested).doesNotContain("spring-1962", "summer-1907", "summer-1950", "winter-1910", "fall-2027")
             }
         }
 

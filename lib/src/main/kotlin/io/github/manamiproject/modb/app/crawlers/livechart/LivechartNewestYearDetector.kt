@@ -29,6 +29,19 @@ class LivechartNewestYearDetector(
     private val extractor: DataExtractor = XmlDataExtractor,
 ): HighestIdDetector {
 
+    private var linkedSeasons: Set<String>? = null
+
+    /**
+     * The season pages linked on the overview, such as `winter-2027`. Livechart only links seasons which have entries,
+     * a season without a link answers with 404. Read from the same request as the newest year.
+     * @since 1.0.0
+     * @return Season pages which exist on livechart.
+     */
+    suspend fun linkedSeasons(): Set<String> = linkedSeasons ?: run {
+        detectHighestId()
+        linkedSeasons!!
+    }
+
     override suspend fun detectHighestId(): Int {
         log.info { "Detecting newest year for [${metaDataProviderConfig.hostname()}]." }
 
@@ -46,17 +59,19 @@ class LivechartNewestYearDetector(
             "title" to "//title/text()",
         ))
 
-        val years = when {
+        val seasons = when {
             data.notFound("links") -> emptyList()
-            else -> data.listNotNull<String>("links").mapNotNull { SEASON_LINK.find(it.trim())?.groupValues?.get(1)?.toInt() }
+            else -> data.listNotNull<String>("links").mapNotNull { SEASON_LINK.find(it.trim())?.groupValues }
         }
 
-        if (years.isEmpty()) {
+        if (seasons.isEmpty()) {
             val title = data.stringOrDefault("title").trim().ifEmpty { "none" }
             throw IllegalStateException("No list of years found on [$url], page title [$title]. Most likely a block or maintenance page, or the layout has changed.")
         }
 
-        return years.max()
+        linkedSeasons = seasons.map { "${it[1]}-${it[2]}" }.toSet()
+
+        return seasons.maxOf { it[2].toInt() }
     }
 
     @KoverIgnore
@@ -72,7 +87,7 @@ class LivechartNewestYearDetector(
         /**
          * A season page, such as `/winter-2027` or `/winter-2026/tv`, either relative or as full link.
          */
-        private val SEASON_LINK = Regex("""^(?:https?://(?:www\.)?livechart\.me)?/(?:winter|spring|summer|fall)-(\d{4})(?:/.*)?$""")
+        private val SEASON_LINK = Regex("""^(?:https?://(?:www\.)?livechart\.me)?/(winter|spring|summer|fall)-(\d{4})(?:/.*)?$""")
 
         /**
          * Singleton of [LivechartNewestYearDetector]

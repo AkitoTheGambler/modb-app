@@ -96,6 +96,12 @@ class LivechartCrawler(
             pages = pages.dropWhile { it != lastPage }.drop(1)
         }
 
+        // Only seasons linked on the overview exist, any other one answers with 404. Filtered after resuming, so a
+        // memorized page which isn't linked still marks where the crawl goes on.
+        (newestYearDetector as? LivechartNewestYearDetector)?.linkedSeasons()?.let { linked ->
+            pages = pages.filter { it == "tba" || it in linked }
+        }
+
         val alreadyDownloaded = alreadyDownloadedIdsFinder.alreadyDownloadedIds(metaDataProviderConfig).size
         log.info {
             "[${metaDataProviderConfig.hostname()}] Skipping [$alreadyDownloaded] already downloaded " +
