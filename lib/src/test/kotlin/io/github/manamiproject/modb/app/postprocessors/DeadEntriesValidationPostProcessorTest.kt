@@ -123,7 +123,7 @@ internal class DeadEntriesValidationPostProcessorTest {
         }
 
         @Test
-        fun `throws exception if merge locks contain dead entry`() {
+        fun `only reports dead entries in merge locks and returns true`() {
             runTest {
                 // given
                 val testAnime = Anime(
@@ -168,12 +168,10 @@ internal class DeadEntriesValidationPostProcessorTest {
                 )
 
                 // when
-                val result = exceptionExpected<IllegalStateException> {
-                    deadEntriesValidationPostProcessor.process()
-                }
+                val result = deadEntriesValidationPostProcessor.process()
 
                 // then
-                assertThat(result).hasMessage("Dead entries found: [https://myanimelist.net/anime/9997]")
+                assertThat(result).isTrue()
             }
         }
 
