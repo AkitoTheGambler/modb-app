@@ -233,7 +233,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
@@ -288,7 +288,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
@@ -446,7 +446,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
@@ -495,7 +495,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
@@ -622,7 +622,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
@@ -671,7 +671,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
@@ -724,7 +724,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
@@ -765,7 +765,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
@@ -802,7 +802,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
@@ -867,7 +867,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = listOf("111", "222"),
                     )
@@ -904,7 +904,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = listOf("111"),
                     )
@@ -1108,7 +1108,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
@@ -1163,7 +1163,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
@@ -1300,7 +1300,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
@@ -1349,7 +1349,7 @@ internal class DefaultDeadEntriesAccessorTest {
 
                 val testDeserializer = object: Deserializer<RegularFile, DeadEntries> by TestDeserializer() {
                     override suspend fun deserialize(source: RegularFile): DeadEntries = DeadEntries(
-                        `$schema` = URI("https://raw.githubusercontent.com/manami-project/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
+                        `$schema` = URI("https://raw.githubusercontent.com/cedya77/anime-offline-database/refs/heads/master/dead-entries/dead-entries.schema.json"),
                         lastUpdate = "2024-08-01",
                         deadEntries = emptyList(),
                     )
