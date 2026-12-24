@@ -4,6 +4,12 @@ outputDirectory = ""
 downloadControlStateDirectory = ""
 disabledCrawlers = ["anidb.net"]
 
+[modb.dataset]
+# The repository the dataset is published from. Every file links to it (schema, license, placeholder
+# pictures), so set both to your own repository and its default branch when you publish from a fork.
+#repository = "https://github.com/manami-project/anime-offline-database"
+#branch = "master"
+
 [modb.app.challenge]
 #solverUrl = "http://localhost:8191/v1"
 
