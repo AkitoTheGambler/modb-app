@@ -10,9 +10,10 @@ plugins {
 group = "io.github.manamiproject"
 version = project.findProperty("release.version") as String? ?: ""
 
-val projectName = "modb-app"
 val moduleName = "modb-test"
-val githubUsername = "cedya77"
+// "owner/repo" the packages are published to. GitHub Actions sets GITHUB_REPOSITORY itself; elsewhere set it as
+// environment variable or Gradle property (-PGITHUB_REPOSITORY=owner/repo). Only needed for publishing.
+val githubRepository = parameter("GITHUB_REPOSITORY")
 val kotlinVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_4 // most recent stable kotlin version for language and std lib
 
 repositories {
@@ -69,9 +70,9 @@ publishing {
     repositories {
         maven {
             name = moduleName
-            url = uri("https://maven.pkg.github.com/$githubUsername/$projectName")
+            url = uri("https://maven.pkg.github.com/$githubRepository")
             credentials {
-                username = parameter("GH_USERNAME", githubUsername)
+                username = parameter("GH_USERNAME", githubRepository.substringBefore('/'))
                 password = parameter("GH_PACKAGES_RELEASE_TOKEN")
             }
         }
@@ -90,7 +91,7 @@ publishing {
                 packaging = "jar"
                 name.set(moduleName)
                 description.set("This lib contains all essential dependencies as well as some convenience functions and classes for creating tests in modb prefixed kotlin projects.")
-                url.set("https://github.com/$githubUsername/$projectName")
+                url.set("https://github.com/$githubRepository")
 
                 licenses {
                     license {
@@ -100,11 +101,20 @@ publishing {
                 }
 
                 scm {
-                    connection.set("scm:git@github.com:$githubUsername/$projectName.git")
-                    developerConnection.set("scm:git:ssh://github.com:$githubUsername/$projectName.git")
-                    url.set("https://github.com/$githubUsername/$projectName")
+                    connection.set("scm:git@github.com:$githubRepository.git")
+                    developerConnection.set("scm:git:ssh://github.com:$githubRepository.git")
+                    url.set("https://github.com/$githubRepository")
                 }
             }
+        }
+    }
+}
+
+tasks.withType<PublishToMavenRepository>().configureEach {
+    val repository = githubRepository
+    doFirst {
+        check(Regex("[^/\\s]+/[^/\\s]+").matches(repository)) {
+            "Set GITHUB_REPOSITORY to the owner/repo to publish to, as environment variable or -PGITHUB_REPOSITORY=owner/repo (got \"$repository\")."
         }
     }
 }
