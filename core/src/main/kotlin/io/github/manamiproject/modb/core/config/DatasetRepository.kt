@@ -34,6 +34,12 @@ public object DatasetRepository {
 
     /**
      * @since 1.0.0
+     * @return Default branch of the repository.
+     */
+    public fun branch(): String = branch
+
+    /**
+     * @since 1.0.0
      * @param tag Tag the file was published under.
      * @param fileName Name of the schema file.
      * @return Address the schema can be read from.
@@ -57,8 +63,8 @@ public object DatasetRepository {
 
     private fun raw(): String = url().replace("://github.com/", "://raw.githubusercontent.com/")
 
-    private const val DEFAULT_REPOSITORY = "https://github.com/manami-project/anime-offline-database"
-    private const val DEFAULT_BRANCH = "master"
+    private const val DEFAULT_REPOSITORY = "https://github.com/cedya77/anime-offline-database"
+    private const val DEFAULT_BRANCH = "main"
 
     /**
      * Prefix of the properties read by this class.
